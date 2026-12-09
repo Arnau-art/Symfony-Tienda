@@ -27,4 +27,29 @@ class CartService{
 {
     return array_sum($this->getCart());
 }
+public function update(int $id, int $quantity): void
+{
+    $cart = $this->getCart();
+
+    // Només actualitzem si el producte ja és al carro
+    if (!array_key_exists($id, $cart))
+        return;
+
+    if ($quantity <= 0)
+        unset($cart[$id]);
+    else
+        $cart[$id] = $quantity;
+
+    $this->getSession()->set(self::KEY, $cart);
+}
+
+public function delete(int $id): void
+{
+    $cart = $this->getCart();
+
+    unset($cart[$id]);   // si no existeix, unset no fa res ni dóna error
+
+    $this->getSession()->set(self::KEY, $cart);
+}
+
 }

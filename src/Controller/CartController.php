@@ -49,4 +49,45 @@ class CartController extends AbstractController
 
         return $this->json($data, JsonResponse::HTTP_CREATED);
     }
+    #[Route('/update', name: 'cart_update', methods: ['PATCH'])]
+public function cart_update(Request $request): JsonResponse
+{
+    // PATCH no omple $request->request, així que llegim el JSON del cos
+    $body = json_decode($request->getContent(), true);
+
+    $id = (int) ($body['id'] ?? -1);
+    $quantity = (int) ($body['quantity'] ?? 0);
+
+    $product = $this->productsService->getProduct($id);
+    if (!$product)
+        return new JsonResponse("[]", JsonResponse::HTTP_NOT_FOUND);
+
+    $this->cart->update($id, $quantity);
+
+    $data = $this->productsService->toCartItem($product);
+    $data["totalItems"] = $this->cart->totalItems();
+
+    return new JsonResponse($data, JsonResponse::HTTP_OK);
+}
+#[Route('/delete', name: 'cart_delete', methods: ['DELETE'])]
+public function cart_delete(Request $request): JsonResponse
+{
+    // Igual que amb PATCH, llegim el JSON del cos de la petició
+    $body = json_decode($request->getContent(), true);
+    $id = (int) ($body['id'] ?? -1);
+
+    $this->cart->delete($id);
+
+    // Recalculem el total del carro (preu * quantitat) amb els productes que queden
+    $products = $this->repository->getFromCart($this->cart);
+    $totalCart = 0;
+    foreach ($products as $product) {
+        $totalCart += $product->getPrice() * $this->cart->getCart()[$product->getId()];
+    }
+
+    return new JsonResponse([
+        'totalCart' => $totalCart,
+        'totalItems' => $this->cart->totalItems(),
+    ], JsonResponse::HTTP_OK);
+}
 }
